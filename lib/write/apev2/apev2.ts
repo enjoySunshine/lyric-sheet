@@ -5,7 +5,7 @@ import { CommonTagMapper } from '../../common/GenericTagMapper.js';
 import { concatBytes, decodeAscii, decodeUtf8, encodeUtf8, readUInt32LE } from '../core/bytes.js';
 import type { WriteChunk } from '../core/chunks.js';
 import { InvalidFileError, InvalidPatchError, UnsupportedFeatureError } from '../core/errors.js';
-import { lyricsText, normalizeLyrics } from '../core/lyrics.js';
+import { lyricsToPlainTextValues, normalizeLyrics } from '../core/lyrics.js';
 import { normalizeComments, normalizeNumberPair, textValues, validatePictures } from '../core/patch.js';
 import type { ByteSource } from '../core/source.shared.js';
 import type { WriteOptions } from '../core/types.js';
@@ -368,7 +368,8 @@ function applyPatch(items: Map<string, Item>, patch: InternalPatch): boolean {
     } else if (field === 'comments') {
       values = normalizeComments(patch.comments)?.map(comment => comment.text ?? '') ?? null;
     } else if (field === 'lyrics') {
-      values = normalizeLyrics(patch.lyrics)?.map(lyricsText) ?? null;
+      const entries = normalizeLyrics(patch.lyrics);
+      values = entries ? lyricsToPlainTextValues(entries) : null;
     } else {
       values = commonText(Object.hasOwn(structured, field) ? structured[field] : value, field);
     }

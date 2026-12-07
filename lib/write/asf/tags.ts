@@ -5,7 +5,7 @@ import { CommonTagMapper } from '../../common/GenericTagMapper.js';
 import { normalizePictureMimeType, PICTURE_TYPES } from '../../tokens/flac.js';
 import { concatBytes } from '../core/bytes.js';
 import { InvalidPatchError, UnsupportedFeatureError } from '../core/errors.js';
-import { lyricsText, normalizeLyrics } from '../core/lyrics.js';
+import { lyricsToPlainTextValues, normalizeLyrics } from '../core/lyrics.js';
 import { normalizeComments, normalizeNumberPair, textValues, validatePictures } from '../core/patch.js';
 import { canonicalNumberClears, commonText, type InternalPatch } from '../mapping/common.js';
 import {
@@ -272,11 +272,14 @@ export function applyPatch(
       });
       replace(keys, ratings);
     } else {
+      const lyrics = normalizeLyrics(patch.lyrics);
       const values =
         field === 'comments'
           ? (normalizeComments(patch.comments)?.map(comment => comment.text ?? '') ?? null)
           : field === 'lyrics'
-            ? (normalizeLyrics(patch.lyrics)?.map(lyricsText) ?? null)
+            ? lyrics
+              ? lyricsToPlainTextValues(lyrics)
+              : null
             : commonText(value, field);
       replace(keys, stringAttributes(key, values));
     }

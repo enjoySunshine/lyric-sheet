@@ -1,6 +1,6 @@
 import { VorbisMovement } from '../../common/VorbisMovement.js';
 import { InvalidPatchError } from '../core/errors.js';
-import { lyricsToLrc, normalizeLyrics } from '../core/lyrics.js';
+import { lyricsToVorbisValues, normalizeLyrics } from '../core/lyrics.js';
 import { normalizeComments, normalizeNumberPair, numberValue, textValues } from '../core/patch.js';
 import type { TextPatch } from '../core/types.js';
 import type { VorbisComment, VorbisFields } from '../vorbis/comment.js';
@@ -192,13 +192,9 @@ export function applyVorbisPatch(
     if (lyrics === null) {
       removeField(comments, 'LYRICS');
     } else {
-      // A single LYRICS field cannot hold plain text and synchronized text at
-      // the same time; synchronized lines take precedence.
-      setField(
-        comments,
-        'LYRICS',
-        lyrics.map(entry => (entry.syncText.length > 0 ? lyricsToLrc(entry) : (entry.text ?? '')))
-      );
+      // LYRICS value selection (plain text vs. LRC) follows the shared Vorbis
+      // lyrics rules; a single field cannot hold both forms.
+      setField(comments, 'LYRICS', lyricsToVorbisValues(lyrics));
     }
   }
 

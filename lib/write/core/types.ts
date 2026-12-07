@@ -59,18 +59,18 @@ export type SynchronizedLyricsText = ILyricsText;
  * `ILyricsTag`, so reader results can be written back without translation.
  * Unlike `ILyricsTag`, all fields are optional to accept partial input patches.
  *
- * Which properties survive depends on the container:
+ * Which properties survive a write/read cycle is decided in one place, by the
+ * storage family table exported as `LYRICS_STORAGE_RULES` from
+ * `write/core/lyrics.js`:
  *
- * - MP3/ADTS AAC/WAV preserve `language`, `descriptor`, `contentType`, `timeStampFormat`
- *   and `syncText` by writing `USLT` and/or `SYLT` frames.
- * - FLAC stores `text` in `LYRICS`, or an LRC string when `syncText` is present.
- *   Language, descriptor, content type and timestamp format are not stored.
- * - WMA/ASF stores plain text in `WM/Lyrics`; synchronized lines are joined with newlines.
- *   Timing, language, descriptor and other ID3 attributes are not stored.
- * - APEv2 stores plain text in `Lyrics`; synchronized lines are joined with newlines.
- *   Timing and ID3 attributes are not stored.
- * - MP4 stores `text` in `©lyr`; when only `syncText` is supplied, the line
- *   texts are joined with newlines. Timing and ID3 attributes are not stored.
+ * - `id3v2` (MP3/ADTS AAC/WAV) keeps `language`, `descriptor`, `contentType`,
+ *   `timeStampFormat` and `syncText` by writing `USLT` and/or `SYLT` frames.
+ *   One entry carrying both `text` and `syncText` reads back as two entries.
+ * - `vorbis` (FLAC, Ogg Vorbis, Ogg Opus) keeps `text` or per-line timestamps
+ *   in one `LYRICS` field (LRC when `syncText` is present); language, descriptor,
+ *   content type and the caller's timestamp format are dropped.
+ * - `plainText` (WMA/ASF, APEv2, MP4) keeps only text; synchronized lines are
+ *   joined with newlines, and timing plus ID3 attributes are dropped.
  */
 export interface LyricsEntry {
   /** Un-synchronized lyrics text. */

@@ -3,7 +3,7 @@ import { CommonTagMapper } from '../../common/GenericTagMapper.js';
 import { normalizePictureMimeType } from '../../tokens/flac.js';
 import { decodeUtf8, encodeUtf8 } from '../core/bytes.js';
 import { InvalidFileError, InvalidPatchError, UnsupportedFeatureError } from '../core/errors.js';
-import { lyricsText, normalizeLyrics } from '../core/lyrics.js';
+import { lyricsToPlainTextValues, normalizeLyrics } from '../core/lyrics.js';
 import { normalizeNumberPair, validatePictures } from '../core/patch.js';
 import type { TagPatch } from '../core/types.js';
 import { structuredText } from '../mapping/common.js';
@@ -229,7 +229,7 @@ export function editItems(
     const lyrics = normalizeLyrics(patch.lyrics);
     // ©lyr is a text item. Synchronized-only input keeps its line text and
     // loses timing; ID3 attributes are not representable in this item.
-    replace('©lyr', lyrics ? item('©lyr', lyrics.map(lyricsText)) : null);
+    replace('©lyr', lyrics ? item('©lyr', lyricsToPlainTextValues(lyrics)) : null);
   }
   for (const field of ['track', 'disk'] as const) {
     const value = patch[field];

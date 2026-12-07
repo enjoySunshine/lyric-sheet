@@ -1,6 +1,6 @@
 import { textDecode, textEncode } from '@borewit/text-codec';
 import { InvalidFileError, InvalidPatchError, UnsupportedFeatureError } from '../core/errors.js';
-import { normalizeLyrics } from '../core/lyrics.js';
+import { lyricsToId3Frames, normalizeLyrics } from '../core/lyrics.js';
 import { normalizeComments, normalizeNumberPair, textValues, validatePictures } from '../core/patch.js';
 import type { TagPatch } from '../core/types.js';
 import { decodeFrameData, decodeText, type Frame, makeFrames } from '../id3v2/frames.js';
@@ -250,30 +250,10 @@ export function applyId3Patch(
   }
   if (patch.lyrics !== undefined) {
     const lyrics = normalizeLyrics(patch.lyrics) ?? [];
+    // Frame layout is decided by the shared ID3 lyrics rules, not here.
     const replacementFrames: Frame[] = [];
-    for (const entry of lyrics) {
-      // An empty SYLT still carries its timestamp format in common.lyrics.
-      const synchronized = entry.syncText.length > 0 || entry.timeStampFormat === 1 || entry.timeStampFormat === 2;
-      if (entry.text !== undefined || !synchronized) {
-        replacementFrames.push(
-          ...makeFrames('USLT', {
-            language: entry.language,
-            descriptor: entry.descriptor,
-            text: entry.text ?? ''
-          })
-        );
-      }
-      if (synchronized) {
-        replacementFrames.push(
-          ...makeFrames('SYLT', {
-            language: entry.language,
-            descriptor: entry.descriptor,
-            contentType: entry.contentType ?? 1,
-            timeStampFormat: entry.timeStampFormat ?? 2,
-            syncText: entry.syncText
-          })
-        );
-      }
+    for (const plan of lyricsToId3Frames(lyrics)) {
+      replacementFrames.push(...makeFrames(plan.id, plan.value));
     }
     // Replace both forms together so interleaved common entries keep their order.
     // A combined entry emits USLT followed by SYLT, while unrelated frames stay intact.
